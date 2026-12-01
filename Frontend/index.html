@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-mood="neutral">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOI — AI Companion</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-name">JOI</span>
+        <span class="brand-tag">AI Companion</span>
+      </div>
+
+      <div class="top-controls">
+        <select id="voiceLang" class="lang-select" aria-label="Voice language">
+          <option value="en-IN">en-IN</option>
+          <option value="hi-IN">hi-IN</option>
+        </select>
+
+        <label class="voice-toggle" for="voiceRepliesToggle">
+          <input type="checkbox" id="voiceRepliesToggle" />
+          <span>Voice replies</span>
+        </label>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Panel: Hologram Avatar, Mood, Reminders & Notes -->
+      <aside class="panel left-panel">
+        <div class="avatar-section">
+          <canvas id="holoCanvas" width="224" height="244" aria-label="JOI Hologram Avatar"></canvas>
+          <span id="moodLabel" class="mood-label">neutral</span>
+        </div>
+
+        <div class="side-section">
+          <h3 class="side-heading">Reminders</h3>
+          <ul id="remindersList" class="side-list">
+            <li class="side-empty">None yet</li>
+          </ul>
+        </div>
+
+        <div class="side-section">
+          <h3 class="side-heading">Notes</h3>
+          <ul id="notesList" class="side-list">
+            <li class="side-empty">None yet</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Center Panel: Chat -->
+      <main class="panel chat-panel">
+        <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+        <form id="chatForm" class="chat-input-bar">
+          <input
+            type="text"
+            id="chatInput"
+            class="chat-input"
+            placeholder="Message JOI..."
+            autocomplete="off"
+          />
+          <button type="button" id="micBtn" class="btn-secondary">Mic</button>
+          <button type="submit" id="sendBtn" class="btn-accent">Send</button>
+        </form>
+      </main>
+
+      <!-- Right Panel: Memory Dashboard -->
+      <aside class="panel memory-panel">
+        <div class="memory-header">
+          <span class="memory-title">Memories</span>
+          <span id="memoryCount" class="memory-count">0</span>
+        </div>
+
+        <input
+          type="search"
+          id="memorySearch"
+          class="memory-search"
+          placeholder="Search memories..."
+          aria-label="Search memories"
+        />
+
+        <div id="categoryChips" class="category-chips" role="group" aria-label="Memory categories">
+          <button type="button" class="chip active" data-category="">all</button>
+          <button type="button" class="chip" data-category="preference">preference</button>
+          <button type="button" class="chip" data-category="personal">personal</button>
+          <button type="button" class="chip" data-category="event">event</button>
+          <button type="button" class="chip" data-category="plan">plan</button>
+          <button type="button" class="chip" data-category="relationship">relationship</button>
+          <button type="button" class="chip" data-category="other">other</button>
+        </div>
+
+        <div id="memoryList" class="memory-list"></div>
+
+        <form id="addMemoryForm" class="add-memory-form">
+          <input
+            type="text"
+            id="addMemoryInput"
+            class="add-memory-input"
+            placeholder="Add a memory..."
+            autocomplete="off"
+            required
+          />
+          <div class="add-memory-controls">
+            <select id="addMemoryCategory" class="add-memory-select" aria-label="New memory category">
+              <option value="preference">preference</option>
+              <option value="personal">personal</option>
+              <option value="event">event</option>
+              <option value="plan">plan</option>
+              <option value="relationship">relationship</option>
+              <option value="other" selected>other</option>
+            </select>
+            <input
+              type="number"
+              id="addMemoryImportance"
+              class="add-memory-imp"
+              min="1"
+              max="10"
+              step="1"
+              value="5"
+              aria-label="New memory importance"
+              required
+            />
+            <button type="submit" class="btn-secondary">Add</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
