@@ -112,7 +112,7 @@
 
   function formatDateTime(value) {
     if (!value) return "";
-    const date = new Date(value);
+    const date = new Date(typeof value === "number" && value < 1e12 ? value * 1000 : value);
     if (Number.isNaN(date.getTime())) return String(value);
     return date.toLocaleString(undefined, {
       month: "short",

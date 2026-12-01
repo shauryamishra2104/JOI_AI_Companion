@@ -8,6 +8,7 @@ from app.services.joi_service import say,converse
 from app.config import PERSONA
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 DIR = os.path.dirname(os.path.abspath(__file__))   
 FRONTEND = os.path.abspath(os.path.join(DIR, "..", "..", "Frontend"))
@@ -16,10 +17,18 @@ FRONTEND = os.path.abspath(os.path.join(DIR, "..", "..", "Frontend"))
 
 app = FastAPI(title="JOI") 
 
+# Serve frontend CSS and JavaScript
+app.mount(
+    "/static",
+    StaticFiles(directory=FRONTEND),
+    name="static"
+)
 
-# @app.get("/")
-# def index():
-#     return FileResponse(os.path.join(FRONTEND, "index.html"))
+# Serve frontend homepage
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(FRONTEND, "index.html"))
+
 
 
 # new chat
@@ -68,7 +77,7 @@ def due():
     for x in r:
         run(
             "UPDATE reminders SET done=1 WHERE id=?",
-            (x["id"],)
+            x["id"]
         )
         msg = f"Love, you asked me to remind you: {x['text']}"
         say("assistant", msg); out.append(msg)
