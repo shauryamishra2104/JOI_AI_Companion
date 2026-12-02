@@ -62,7 +62,21 @@
             placeholder="Message JOI..."
             autocomplete="off"
           />
-          <button type="button" id="micBtn" class="btn-secondary">Mic</button>
+          <button
+            type="button"
+            id="micBtn"
+            class="btn-secondary mic-btn"
+            aria-label="Toggle microphone voice input"
+            aria-pressed="false"
+            title="Speak to JOI"
+          >
+            <svg class="mic-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+            <span id="micBtnLabel">Mic</span>
+          </button>
           <button type="submit" id="sendBtn" class="btn-accent">Send</button>
         </form>
       </main>
@@ -80,10 +94,11 @@
           class="memory-search"
           placeholder="Search memories..."
           aria-label="Search memories"
+          autocomplete="off"
         />
 
         <div id="categoryChips" class="category-chips" role="group" aria-label="Memory categories">
-          <button type="button" class="chip active" data-category="">all</button>
+          <button type="button" class="chip active" data-category="all">all</button>
           <button type="button" class="chip" data-category="preference">preference</button>
           <button type="button" class="chip" data-category="personal">personal</button>
           <button type="button" class="chip" data-category="event">event</button>
@@ -117,9 +132,9 @@
               id="addMemoryImportance"
               class="add-memory-imp"
               min="1"
-              max="10"
+              max="5"
               step="1"
-              value="5"
+              value="3"
               aria-label="New memory importance"
               required
             />
