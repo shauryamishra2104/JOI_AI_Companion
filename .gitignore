@@ -11,6 +11,9 @@ backend/venv/
 .env
 *.env
 
+# database
+*.db
+
 # VS Code
 .vscode/
 

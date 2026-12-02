@@ -439,6 +439,28 @@ body {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.35);
+  animation: micPulse 1.4s ease-in-out infinite;
+}
+
+.mic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mic-icon {
+  flex-shrink: 0;
+}
+
+@keyframes micPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.28);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.58);
+  }
 }
 
 .btn-accent {
