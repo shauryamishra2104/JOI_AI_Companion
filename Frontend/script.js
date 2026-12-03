@@ -24,11 +24,12 @@
     voiceReplies: localStorage.getItem("joi_voice_replies") === "true",
     voiceLang: localStorage.getItem("joi_voice_lang") === "hi-IN" ? "hi-IN" : "en-IN",
     searchQuery: "",
-    activeCategory: "",
+    activeCategory: "all",
     memories: [],
     editingMemoryId: null,
     isPollingDue: false,
     recognition: null,
+    micBaseText: "",
     voices: [],
     serverDownShown: false,
   };
@@ -46,6 +47,7 @@
     chatForm: document.getElementById("chatForm"),
     chatInput: document.getElementById("chatInput"),
     micBtn: document.getElementById("micBtn"),
+    micBtnLabel: document.getElementById("micBtnLabel"),
     sendBtn: document.getElementById("sendBtn"),
 
     memoryCount: document.getElementById("memoryCount"),
@@ -216,6 +218,16 @@
     const message = rawText.trim();
     if (!message || state.isLoading) return;
 
+    if (state.isListening && state.recognition) {
+      state.micBaseText = "";
+      try {
+        state.recognition.abort();
+      } catch {
+        // Ignore abort error
+      }
+      resetMicUI();
+    }
+
     state.isLoading = true;
     dom.sendBtn.disabled = true;
 
@@ -269,28 +281,13 @@
     }
   }
 
-  async function loadHistory() {
+  async function syncInitialSession() {
+    dom.chatMessages.innerHTML = "";
     try {
       const data = await apiFetch("/api/history");
-      const messages = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.messages)
-          ? data.messages
-          : [];
-
       if (data?.mood) {
         setMood(data.mood);
       }
-
-      dom.chatMessages.innerHTML = "";
-      messages.forEach((msg) => {
-        appendMessage({
-          role: msg.role,
-          content: msg.content,
-          tools: Array.isArray(msg.tools) ? msg.tools : [],
-          memory: Array.isArray(msg.memory) ? msg.memory : [],
-        });
-      });
       state.serverDownShown = false;
       return true;
     } catch {
@@ -387,7 +384,7 @@
       const empty = document.createElement("div");
       empty.className = "memory-empty";
       empty.textContent =
-        state.searchQuery || state.activeCategory ? "No matching memories." : "No memories yet.";
+        state.searchQuery || state.activeCategory !== "all" ? "No matching memories." : "No memories yet.";
       dom.memoryList.appendChild(empty);
       return;
     }
@@ -415,9 +412,9 @@
         impInput.type = "number";
         impInput.className = "memory-imp-input";
         impInput.min = "1";
-        impInput.max = "10";
+        impInput.max = String(Math.max(5, Number(mem.importance) || 5));
         impInput.step = "1";
-        impInput.value = mem.importance ?? 5;
+        impInput.value = mem.importance ?? 3;
 
         const saveBtn = document.createElement("button");
         saveBtn.type = "button";
@@ -527,7 +524,7 @@
         body: {
           content,
           category: CATEGORIES.includes(category) ? category : "other",
-          importance: Number(importance) || 5,
+          importance: Number(importance) || 3,
         },
       });
       await loadMemories();
@@ -601,7 +598,7 @@
       if (rem?.due) {
         const due = document.createElement("span");
         due.className = "side-item-due";
-        due.textContent = formatDateTime(rem.due);
+        due.textContent = typeof rem.due === "number" ? formatDateTime(rem.due) : String(rem.due);
         li.appendChild(due);
       }
 
@@ -631,6 +628,14 @@
   // =========================================================
   // Voice (Step 8c: SpeechRecognition + speechSynthesis, hi-IN/en-IN)
   // =========================================================
+  function resetMicUI() {
+    state.isListening = false;
+    dom.micBtn.classList.remove("listening");
+    dom.micBtn.setAttribute("aria-pressed", "false");
+    if (dom.micBtnLabel) dom.micBtnLabel.textContent = "Mic";
+    dom.chatInput.placeholder = "Message JOI...";
+  }
+
   function initVoice() {
     dom.voiceLang.value = state.voiceLang;
     dom.voiceRepliesToggle.checked = state.voiceReplies;
@@ -644,7 +649,10 @@
     }
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
+    if (!SpeechRecognition) {
+      dom.micBtn.title = "Speech recognition requires Chrome or Edge over localhost/HTTPS";
+      return;
+    }
 
     const recognition = new SpeechRecognition();
     recognition.interimResults = true;
@@ -654,47 +662,76 @@
     recognition.onstart = () => {
       state.isListening = true;
       dom.micBtn.classList.add("listening");
+      dom.micBtn.setAttribute("aria-pressed", "true");
+      if (dom.micBtnLabel) dom.micBtnLabel.textContent = "Listening";
+      dom.chatInput.placeholder = "Listening... speak now";
     };
 
     recognition.onresult = (event) => {
-      let finalText = "";
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      let finalPart = "";
+      let interimPart = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const transcript = event.results[i][0]?.transcript || "";
         if (event.results[i].isFinal) {
-          finalText += event.results[i][0]?.transcript || "";
+          finalPart += transcript;
+        } else {
+          interimPart += transcript;
         }
       }
-      if (finalText.trim()) {
-        const existing = dom.chatInput.value.trim();
-        dom.chatInput.value = existing ? `${existing} ${finalText.trim()}` : finalText.trim();
-      }
+      const spoken = `${finalPart} ${interimPart}`.replace(/\s+/g, " ").trim();
+      dom.chatInput.value = state.micBaseText
+        ? (spoken ? `${state.micBaseText} ${spoken}` : state.micBaseText)
+        : spoken;
     };
 
     recognition.onend = () => {
-      state.isListening = false;
-      dom.micBtn.classList.remove("listening");
+      resetMicUI();
       dom.chatInput.focus();
     };
 
-    recognition.onerror = () => {
-      state.isListening = false;
-      dom.micBtn.classList.remove("listening");
+    recognition.onerror = (event) => {
+      resetMicUI();
+      const err = event?.error;
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        appendMessage({
+          role: "assistant",
+          content: "Microphone permission denied. Please allow mic access in your browser.",
+        });
+      } else if (err === "audio-capture") {
+        appendMessage({
+          role: "assistant",
+          content: "No microphone detected on this device.",
+        });
+      } else if (err === "network") {
+        appendMessage({
+          role: "assistant",
+          content: "Speech recognition network error. Check your internet connection.",
+        });
+      }
     };
 
     state.recognition = recognition;
   }
 
   function toggleMic() {
-    if (!state.recognition) return;
+    if (!state.recognition) {
+      appendMessage({
+        role: "assistant",
+        content: "Voice input is not supported in this browser. Use Chrome or Edge on localhost/HTTPS.",
+      });
+      return;
+    }
     if (state.isListening) {
       state.recognition.stop();
       return;
     }
     stopSpeaking();
+    state.micBaseText = dom.chatInput.value.trim();
     state.recognition.lang = state.voiceLang;
     try {
       state.recognition.start();
     } catch {
-      // Ignore if already active
+      resetMicUI();
     }
   }
 
@@ -702,13 +739,14 @@
     if (!("speechSynthesis" in window) || !text) return;
 
     window.speechSynthesis.cancel();
+    const targetLang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : state.voiceLang;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = state.voiceLang;
+    utterance.lang = targetLang;
 
     if (!state.voices.length) {
       state.voices = window.speechSynthesis.getVoices() || [];
     }
-    const langLower = state.voiceLang.toLowerCase();
+    const langLower = targetLang.toLowerCase();
     const langBase = langLower.split("-")[0];
     const matched =
       state.voices.find((v) => v.lang.toLowerCase() === langLower) ||
@@ -1327,7 +1365,7 @@
     dom.categoryChips.addEventListener("click", (e) => {
       const chip = e.target.closest(".chip");
       if (!chip) return;
-      state.activeCategory = chip.dataset.category || "";
+      state.activeCategory = chip.dataset.category || "all";
       dom.categoryChips.querySelectorAll(".chip").forEach((c) => {
         c.classList.toggle("active", c === chip);
       });
@@ -1348,12 +1386,18 @@
   }
 
   async function init() {
+    state.searchQuery = "";
+    state.activeCategory = "all";
+    dom.memorySearch.value = "";
+    dom.chatInput.value = "";
+    dom.addMemoryInput.value = "";
+
     setMood("neutral");
     wireEvents();
     initVoice();
     startHologram();
 
-    const ok = await loadHistory();
+    const ok = await syncInitialSession();
     await Promise.all([loadMemories(), loadSide()]);
     if (ok) {
       await callGreetOnce();
