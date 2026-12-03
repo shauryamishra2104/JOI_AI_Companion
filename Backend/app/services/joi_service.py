@@ -25,31 +25,40 @@ def t_notes(action, text=None, id=None):
     if action == "delete":
         run("DELETE FROM notes WHERE id=?",id)
         return "Note deleted."
+    
+    if action == "delete_all":
+        run("DELETE FROM notes")
+        return "All notes deleted."
 
     return json.dumps(rows("SELECT id,text FROM notes ORDER BY id DESC LIMIT 20"))     #top 20 notes as json text
 
 
 # reminder manager
-def t_reminder(action,text=None, when=None,id=None):
+
+def t_reminder(action, text=None, when=None, id=None):
     if action == "set":
-        d = dt.datetime.fromisoformat(when)     #str -> datetime object
-        d = d.replace(tzinfo=TZ) if d.tzinfo is None else d     # if no timestamp write timezone
+        d = dt.datetime.fromisoformat(when)
+        d = d.replace(tzinfo=TZ) if d.tzinfo is None else d
         run("INSERT INTO reminders(text,due) VALUES(?,?)", text, d.timestamp())
         return f"Reminder set for {d:%a %d %b %H:%M}."
 
     if action == "delete":
-        run("DELETE FROM reminders WHERE id=?", id) 
-        return "Reminder deleted."  
+        run("DELETE FROM reminders WHERE id=?", id)
+        return "Reminder deleted."
+
+    if action == "delete_all":
+        run("DELETE FROM reminders")
+        return "All pending reminders deleted."
 
     return json.dumps([
         {
-            "id": r["id"], 
-            "text": r["text"], 
+            "id": r["id"],
+            "text": r["text"],
             "due": dt.datetime.fromtimestamp(r["due"], TZ).strftime("%Y-%m-%d %H:%M")
         }
         for r in rows("SELECT * FROM reminders WHERE done=0 ORDER BY due")
-    ])          # reminders as json text by due sorted 
-    
+    ])
+
 
 
 # weather for a city
@@ -99,16 +108,16 @@ S = lambda d: {"type": "string", "description": d}
 # telling llm that we have these tools & their shaktiyaan
 Tools = [
     fn("manage_notes", 
-        "Add, list or delete the user's notes.",
-        {
-            "action": {"type": "string", "enum": ["add", "list", "delete"]}, 
-            "text": S("note text"), "id": {"type": "integer"}
-        },
-        ["action"]
+    "Add, list, delete a specific note, or delete all notes. Use delete_all when the user asks to clear all notes.",
+    {
+        "action": {"type": "string", "enum": ["add", "list", "delete", "delete_all"]}, 
+        "text": S("note text"), "id": {"type": "integer"}
+    },
+    ["action"]
     ),
     fn("manage_reminders",
-        "Set, list or delete reminders. 'when' is local time ISO 8601 like 2026-11-25T18:30.",
-        {"action": {"type": "string", "enum": ["set", "list", "delete"]},
+        "Set, list, delete a specific reminder, or delete all pending reminders. Use delete_all when the user asks to clear all reminders. 'when' is local time ISO 8601 like 2026-11-25T18:30.",
+        {"action": {"type": "string", "enum": ["set", "list", "delete","delete_all"]},
         "text": S("what to remind"), 
         "when": S("ISO datetime"), 
         "id": {"type": "integer"}}, 

@@ -50,10 +50,6 @@ def history():
 @app.post("/api/greet")
 def greet():        #check karta hai we open JOI
     """Proactive check-in when the app opens (at most once per 30 min of silence)."""
-    last = rows("SELECT ts FROM chat ORDER BY id DESC LIMIT 1")
-    ms = rows("SELECT * FROM memories")
-    if not ms or (last and time.time() - last[0]["ts"] < 1800): return {"reply": None}
-
     pend = [f"{r['text']} at {dt.datetime.fromtimestamp(r['due'], TZ):%a %d %b %H:%M}" for r in rows("SELECT * FROM reminders WHERE done=0 ORDER BY due LIMIT 3")]
     mtxt = "\n".join(f"- {m['content']}" for m in recall("", 15))
 

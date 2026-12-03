@@ -559,6 +559,7 @@
         state.editingMemoryId = null;
       }
       await loadMemories();
+      await loadSide();  
     } catch {
       // Ignore if backend unavailable
     }
